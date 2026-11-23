@@ -27,3 +27,8 @@ Brought to you by:
 
 - download and build the latest source of Unicon
 - install or add unicon/bin to your system path
+
+The extension starts `ulsp` and talks to it over standard input and output.
+If `ulsp` is not on your path, set `uniconHelper.serverPath` to its full path.
+A `ulsp` too old to take `--stdio` can still be used by setting
+`uniconHelper.transport` to `socket` (TCP port 7979, one window at a time).

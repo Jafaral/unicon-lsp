@@ -51,6 +51,24 @@
                     ],
                     "description": "Choose how to handle Unicon language support: LSIF only, ULSP only, Neither, or Both."
                 },
+                "uniconHelper.serverPath": {
+                    "type": "string",
+                    "default": "ulsp",
+                    "description": "The ULSP command, or its full path if it is not on your PATH."
+                },
+                "uniconHelper.transport": {
+                    "type": "string",
+                    "default": "stdio",
+                    "enum": [
+                        "stdio",
+                        "socket"
+                    ],
+                    "enumDescriptions": [
+                        "Talk to ULSP over its standard input and output (needs a ULSP with --stdio).",
+                        "Talk to ULSP over TCP port 7979, for older ULSP builds. Only one window can use the port at a time."
+                    ],
+                    "description": "How the extension talks to ULSP."
+                },
                 "uniconHelper.logLevel": {
                     "type": "integer",
                     "default": 7,
