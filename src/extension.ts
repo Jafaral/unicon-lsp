@@ -212,7 +212,7 @@ function startLSIF(context: ExtensionContext) {
     }
 
     //  Register hover provider and call getHoverData on backend
-    const hoverProvider = languages.registerHoverProvider({ scheme: 'file' }, {
+    const hoverProvider = languages.registerHoverProvider({ scheme: 'file', language: 'unicon' }, {
         provideHover(document, position) {
             const hoverData = lsifBackend.getHoverData(document.uri.toString(), {
                 line: position.line,
@@ -234,7 +234,7 @@ function startLSIF(context: ExtensionContext) {
     });
 
     //  Register definitionProvider and call getDefinitionData on backend
-    const definitionProvider = languages.registerDefinitionProvider({ scheme: 'file' }, {
+    const definitionProvider = languages.registerDefinitionProvider({ scheme: 'file', language: 'unicon' }, {
         provideDefinition(document, position) {
             const definitionLocations = lsifBackend.getDefinitionData(document.uri.toString(), {
                 line: position.line,
@@ -257,7 +257,7 @@ function startLSIF(context: ExtensionContext) {
     });
 
     // Register referencesProvider and call getReferencesData on backend
-    const referencesProvider = languages.registerReferenceProvider({ scheme: 'file' }, {
+    const referencesProvider = languages.registerReferenceProvider({ scheme: 'file', language: 'unicon' }, {
         provideReferences(document, position) {
             const references = lsifBackend.getReferencesData(document.uri.toString(), {
                 line: position.line,
