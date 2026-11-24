@@ -282,6 +282,9 @@ function startLSIF(context: ExtensionContext) {
 // Function to look in unicon/uni/ulsp folder for a .lsif file
 function findLSIFFile(folderPath: string): string | null {
     const targetPath = path.join(folderPath, 'uni', 'ulsp');
+    if (!fs.existsSync(targetPath)) {
+        return null;
+    }
     const files = fs.readdirSync(targetPath);
     for (const file of files) {
         if (file.endsWith('.lsif')) {
