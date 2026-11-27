@@ -164,7 +164,8 @@
         "clean": "tsc -b --clean",
         "compile": "tsc -b",
         "watch": "tsc -b -w",
-        "lint": "eslint ./src"
+        "lint": "eslint ./src",
+        "test:ulsp": "node tests/ulsp-session.mjs"
     },
     "engines": {
         "vscode": "^1.73.0"
