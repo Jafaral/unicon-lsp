@@ -81,6 +81,15 @@ export function activate(context: ExtensionContext) {
             }
         }
 
+        //  Restart ULSP when the way to start it changes
+        if ((event.affectsConfiguration("uniconHelper.serverPath") ||
+             event.affectsConfiguration("uniconHelper.transport")) && client) {
+            lsifBackend.logger("[Config] Restarting ULSP client.");
+            await client.stop();
+            client = undefined;
+            startLSP(workspace.getConfiguration("uniconHelper").get<number>("logLevel") ?? 7);
+        }
+
         //  Listen for LSIF Debug Logs change
         if (event.affectsConfiguration("uniconHelper.enableDebugLogs")) {
             const newDebugLogs = workspace.getConfiguration("uniconHelper").get<boolean>("enableDebugLogs") ?? false;
@@ -203,7 +212,7 @@ function startLSIF(context: ExtensionContext) {
     }
 
     //  Register hover provider and call getHoverData on backend
-    const hoverProvider = languages.registerHoverProvider({ scheme: 'file' }, {
+    const hoverProvider = languages.registerHoverProvider({ scheme: 'file', language: 'unicon' }, {
         provideHover(document, position) {
             const hoverData = lsifBackend.getHoverData(document.uri.toString(), {
                 line: position.line,
@@ -225,7 +234,7 @@ function startLSIF(context: ExtensionContext) {
     });
 
     //  Register definitionProvider and call getDefinitionData on backend
-    const definitionProvider = languages.registerDefinitionProvider({ scheme: 'file' }, {
+    const definitionProvider = languages.registerDefinitionProvider({ scheme: 'file', language: 'unicon' }, {
         provideDefinition(document, position) {
             const definitionLocations = lsifBackend.getDefinitionData(document.uri.toString(), {
                 line: position.line,
@@ -248,7 +257,7 @@ function startLSIF(context: ExtensionContext) {
     });
 
     // Register referencesProvider and call getReferencesData on backend
-    const referencesProvider = languages.registerReferenceProvider({ scheme: 'file' }, {
+    const referencesProvider = languages.registerReferenceProvider({ scheme: 'file', language: 'unicon' }, {
         provideReferences(document, position) {
             const references = lsifBackend.getReferencesData(document.uri.toString(), {
                 line: position.line,
@@ -273,6 +282,9 @@ function startLSIF(context: ExtensionContext) {
 // Function to look in unicon/uni/ulsp folder for a .lsif file
 function findLSIFFile(folderPath: string): string | null {
     const targetPath = path.join(folderPath, 'uni', 'ulsp');
+    if (!fs.existsSync(targetPath)) {
+        return null;
+    }
     const files = fs.readdirSync(targetPath);
     for (const file of files) {
         if (file.endsWith('.lsif')) {
@@ -319,12 +331,24 @@ function correctUniconRoot(lsifFilePath: string): string {
     return lsifFilePath;
 }
 
-// Function to start LSP with a timer.
+// Start the Unicon language server. It talks over stdio by default; the
+// "socket" transport (port 7979) is kept for ulsp builds without --stdio.
 async function startLSP(logLevel = 7) {
     lspStartUp = false;
-    const transport: SocketTransport = { kind: TransportKind.socket, port: 7979 };
-    // const options: ExecutableOptions = { detached: true, shell: true };
-    const unicon: Executable = { command: 'ulsp', transport: transport, args: ["-c", "--loglevel", logLevel.toString()] };
+    const config = workspace.getConfiguration("uniconHelper");
+    const command = config.get<string>("serverPath") || "ulsp";
+    const args = ["--loglevel", logLevel.toString()];
+    let unicon: Executable;
+    if (config.get<string>("transport") === "socket") {
+        // The language client connects to this port, so ulsp has to listen.
+        // -c would make ulsp connect out, and without --socket it exits.
+        const port = 7979;
+        const transport: SocketTransport = { kind: TransportKind.socket, port: port };
+        unicon = { command: command, transport: transport, args: ["-s", "--socket", String(port), ...args] };
+    } else {
+        // the client adds --stdio to args
+        unicon = { command: command, transport: TransportKind.stdio, args: args };
+    }
     const serverOptions: ServerOptions = {
         run: unicon,
         debug: unicon

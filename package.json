@@ -17,7 +17,32 @@
                     "Unicon",
                     "unicon",
                     "icon"
-                ]
+                ],
+                "configuration": "./language-configuration-unicon.json"
+            },
+            {
+                "id": "ucode",
+                "extensions": [
+                    ".u",
+                    ".u1",
+                    ".u2"
+                ],
+                "aliases": [
+                    "Ucode"
+                ],
+                "configuration": "./language-configuration-ucode.json"
+            }
+        ],
+        "grammars": [
+            {
+                "language": "unicon",
+                "scopeName": "source.icn",
+                "path": "./syntaxes/icn.tmLanguage.json"
+            },
+            {
+                "language": "ucode",
+                "scopeName": "source.u",
+                "path": "./syntaxes/ucode.tmLanguage.json"
             }
         ],
         "snippets": [
@@ -50,6 +75,24 @@
                         "Both"
                     ],
                     "description": "Choose how to handle Unicon language support: LSIF only, ULSP only, Neither, or Both."
+                },
+                "uniconHelper.serverPath": {
+                    "type": "string",
+                    "default": "ulsp",
+                    "description": "The ULSP command, or its full path if it is not on your PATH."
+                },
+                "uniconHelper.transport": {
+                    "type": "string",
+                    "default": "stdio",
+                    "enum": [
+                        "stdio",
+                        "socket"
+                    ],
+                    "enumDescriptions": [
+                        "Talk to ULSP over its standard input and output (needs a ULSP with --stdio).",
+                        "Talk to ULSP over TCP port 7979, for older ULSP builds. Only one window can use the port at a time."
+                    ],
+                    "description": "How the extension talks to ULSP."
                 },
                 "uniconHelper.logLevel": {
                     "type": "integer",
@@ -121,7 +164,8 @@
         "clean": "tsc -b --clean",
         "compile": "tsc -b",
         "watch": "tsc -b -w",
-        "lint": "eslint ./src"
+        "lint": "eslint ./src",
+        "test:ulsp": "node tests/ulsp-session.mjs"
     },
     "engines": {
         "vscode": "^1.73.0"

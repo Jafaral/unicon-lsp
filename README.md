@@ -1,11 +1,12 @@
 # Unicon Helper
 
-This extension provides supports for Union Programming Language using:
+This extension provides support for the Unicon Programming Language using:
+- Syntax highlighting for Unicon and ucode
 - Language Server Protocol (LSP)
 - Language Server Index Format (LSIF)
 - Code Snippets
 
-LSIF support and code snippets are baked into the extension itself. LSP requires running
+Syntax highlighting, LSIF support and code snippets are baked into the extension itself. LSP requires running
 Unicon Language Server which is shipped with Unicon sources.
 See LSP Requirements below.
 
@@ -23,7 +24,16 @@ Brought to you by:
 - Nathan Shapiro
 - Jafar Al-Gharaibeh
 
+Syntax highlighting comes from Margret Riegert's Unicon Syntax extension
+(github.com/Jafaral/unicon-vscode-syntax), which this extension replaces;
+uninstall Unicon Syntax once this one is installed.
+
 ## LSP Requirement
 
 - download and build the latest source of Unicon
 - install or add unicon/bin to your system path
+
+The extension starts `ulsp` and talks to it over standard input and output.
+If `ulsp` is not on your path, set `uniconHelper.serverPath` to its full path.
+A `ulsp` too old to take `--stdio` can still be used by setting
+`uniconHelper.transport` to `socket` (TCP port 7979, one window at a time).

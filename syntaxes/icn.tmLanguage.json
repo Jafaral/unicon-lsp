@@ -1,0 +1,141 @@
+{
+	"$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+	"name": "Unicon",
+	"patterns": [
+		{
+			"match": "#.*",
+			"name": "comment.line.unicon"
+		},
+		{
+			"match": "^\\s*(\\$(define|else|endif|error|ifdef|ifndef|include|line|undef))\\b",
+			"captures": {
+				"1": {
+					"name": "entity.name.function.preprocessor"
+				}
+			}
+		},
+		{
+			"name": "constant.numeric.integer",
+			"match": "\\b(\\d+)\\b"
+		},
+		{
+			"name": "constant.numeric.float",
+			"match": "\\b\\d*\\.\\d+(E[+-]?\\d+)?\\b"
+		},
+		{
+			"name": "constant.numeric.float",
+			"match": "\\b\\d+\\.\\d*(E[+-]?\\d+)?\\b"
+		},
+		{
+			"match": "\\&(allocated|ascii|clock|col|collections|column|control|cset|current|date|dateline|digits|dump|e|errno|error|errornumber|errortext|errorvalue|errout|eventcode|eventsource|eventvalue|fail|features|file|host|input|interval|lcase|ldrag|letters|level|line|lpress|lrelease|main|mdrag|meta|mpress|mrelease|now|null|output|phi|pi|pick|pos|progname|random|rdrag|regions|resize|row|rpress|rrelease|shift|source|storage|subject|time|trace|ucase|version|window|x|y)\\b",
+			"name": "support.constant.icon"
+		},
+		{
+			"match": "^\\s*(procedure|method)\\s+([_a-zA-Z]\\w*)",
+			"captures": {
+				"1": {
+					"name": "keyword.control.icn"
+				},
+				"2": {
+					"name": "entity.name.function.icon"
+				}
+			}
+		},
+		{
+			"match": "^\\s*(class|record)\\s+([_a-zA-Z]\\w*)",
+			"captures": {
+				"1": {
+					"name": "keyword.control.icn"
+				},
+				"2": {
+					"name": "entity.name.type.icon"
+				}
+			}
+		},
+		{
+			"match": "^\\s*(package)\\s+([_a-zA-Z]\\w*)",
+			"captures": {
+				"1": {
+					"name": "keyword.control.icn"
+				},
+				"2": {
+					"name": "entity.name.namespace.icon"
+				}
+			}
+		},
+		{
+			"name": "keyword.operator",
+			"match": "\\bnot\\b|\\+|\\-|\\~|\\=|\\@|\\^|\\*|\\?|\\!|\\\\|\\/|\\.|\\%|\\||\\&|\\<|\\>|\\:"
+		},
+		{
+			"include": "#strings"
+		},
+		{
+			"include": "#singlestrings"
+		},
+		{
+			"include": "#keywords"
+		},
+		{
+			"match": "\\b(break|do|global|local|record|then|by|else|if|next|repeat|to|case|end|initial|not|return|until|every|invocable|of|static|while|link|procedure|suspend)\\b",
+			"name": "keyword.control.icon"
+		},
+		{
+			"match": "\\b(create|default|fail)\\b",
+			"name": "constant.language.icon"
+		},
+		{
+			"match": "\\b(null|string|co-expression|table|integer|cset|procedure|set|real|file|list)\\b",
+			"name": "support.type.icon"
+		},
+		{
+			"match": "\\b(Abort|Active|Alert|Any|Arb|Arbno|Attrib|Bal|Bg|Break|Breakx|Clip|Clone|Color|ColorValue|CopyArea|Couple|DrawArc|DrawCircle|DrawCube|DrawCurve|DrawCylinder|DrawDisk|DrawImage|DrawLine|DrawPoint|DrawPolygon|DrawRectangle|DrawSegment|DrawSphere|DrawString|DrawTorus|EraseArea|EvGet|EvSend|Event|Eye|Fail|Fence|Fg|FillArc|FillCircle|FillPolygon|FillRectangle|Font|FreeColor|FreeSpace|GetSpace|GotoRC|GotoXY|IdentityMatrix|InPort|Int86|Len|Lower|MatrixMode|MultMatrix|NewColor|Normals|NotAny|Nspan|OutPort|PaletteChars|PaletteColor|PaletteKey|Pattern|Peek|Pending|Pixel|PlayAudio|Poke|PopMatrix|Pos|PushMatrix|PushRotate|PushScale|PushTranslate|QueryPointer|Raise|ReadImage|Refresh|Rem|Rotate|Rpos|Rtab|Scale|Span|StopAudio|Succeed|Tab|Texcoord|TextWidth|Texture|Translate|Uncouple|VAttrib|WAttrib|WDefault|WFlush|WSection|WSync|WinAssociate|WinButton|WinColorDialog|WinEditRegion|WinFontDialog|WinMenuBar|WinOpenDialog|WinPlayMedia|WinSaveDialog|WinScrollBar|WinSelectDialog|WindowContents|WriteImage|abs|acos|any|args|array|asin|atan|atanh|bal|callout|center|char|chdir|chmod|chown|chroot|classname|close|cofail|collect|condvar|constructor|copy|cos|crypt|cset|ctime|dbcolumns|dbdriver|dbgbrk|dbkeys|dblimits|dbproduct|dbtables|delay|delete|detab|display|dtor|entab|errorclear|eventmask|exec|exit|exp|fcntl|fdup|fetch|fieldnames|filepair|find|flock|flush|fork|function|get|getch|getche|getegid|getenv|geteuid|getgid|getgr|gethost|getpgrp|getpid|getppid|getpw|getrusage|getserv|gettimeofday|getuid|globalnames|gtime|hardlink|iand|icom|image|insert|integer|ioctl|ior|ishift|istate|ixor|kbhit|key|keyword|kill|left|list|load|loadfunc|localnames|lock|log|lstat|many|map|match|max|member|membernames|methodnames|methods|min|mkdir|move|mutex|name|numeric|open|opencl|oprec|ord|paramnames|parent|pipe|pop|pos|proc|pull|push|put|read|readlink|reads|ready|real|receive|remove|rename|repl|reverse|right|rmdir|rtod|runerr|save|seek|select|send|seq|serial|set|setenv|setgid|setgrent|sethostent|setpgrp|setpwent|setservent|setuid|signal|sin|sort|sortf|spawn|sql|sqrt|stat|staticnames|stop|string|structure|symlink|sys_errstr|system|syswrite|tab|table|tan|trap|trim|truncate|trylock|type|umask|unlock|upto|utime|variable|wait|where|write|writes)\\b",
+			"name": "support.function.icon"
+		},
+		{
+			"match": "\\b([_a-zA-Z]\\w*)\\s*\\(",
+			"captures": {
+				"1": {
+					"name": "entity.name.function.icon"
+				}
+			}
+		},
+		{
+			"match": "(?<=\\.)\\b[_a-zA-Z]\\w*\\b",
+			"name": "entity.other.attribute-name.icon"
+		}
+	],
+	"repository": {
+		"keywords": {
+			"patterns": [
+				{
+					"name": "keyword.control.icn",
+					"match": "\\b(abstract|all|break|by|case|class|critical|do|else|end|every|global|if|import|initial|initially|invocable|link|local|method|next|not|of|package|procedure|record|repeat|return|static|suspend|then|thread|to|until|while)\\b"
+				}
+			]
+		},
+		"strings": {
+			"name": "string.quoted.double.icn",
+			"begin": "\"",
+			"end": "\"",
+			"patterns": [
+				{
+					"name": "constant.character.escape.icn",
+					"match": "\\\\."
+				}
+			]
+		},
+		"singlestrings": {
+			"name": "string.quoted.single",
+			"begin": "'",
+			"end": "'",
+			"patterns": [
+				{
+					"name": "constant.character.escape.icn",
+					"match": "\\\\."
+				}
+			]
+		}
+	},
+	"scopeName": "source.icn"
+}
