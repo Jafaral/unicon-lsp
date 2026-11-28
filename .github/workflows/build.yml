@@ -1,16 +1,123 @@
 name: CI
 
+# Two Ubuntu runners. Each packages the extension, installs Unicon, then
+# opens the ULSP session the extension opens, once over --stdio and once
+# over --socket (tests/ulsp-session.mjs).
+# One builds Unicon from source, using the Ubuntu dependency and configure
+# steps from Unicon's own build workflow and skipping its tests. The other
+# installs the development packages from
+# https://uniconproject.github.io/unicon/downloads/
+# ULSP's own feature tests stay in the Unicon tree.
+
 on:
+  push:
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
+  source:
+    name: Extension on Ubuntu (Unicon from source)
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Parallel gcc inside urtt, same as Unicon's build workflow.
+    env:
+      RTT_JOBS: "16"
 
     steps:
     - uses: actions/checkout@v4
+
     - uses: actions/setup-node@v4
-    - run: npm install
-    - run: npm install --global vsce
-    - run: vsce package
+      with:
+        node-version: 20
+
+    - name: Package the extension
+      run: |
+        npm install
+        npm install --global vsce
+        vsce package
+
+    - name: Checkout Unicon
+      uses: actions/checkout@v4
+      with:
+        repository: uniconproject/unicon
+        ref: master
+        path: unicon
+        fetch-depth: 1
+
+    - name: Install build dependencies
+      working-directory: unicon
+      run: |
+        sudo apt-get update -q -y
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -q -y devscripts equivs
+        sudo DEBIAN_FRONTEND=noninteractive mk-build-deps --install debian/control
+
+    - name: Configure
+      working-directory: unicon
+      run: ./configure --enable-werror
+
+    - name: Make
+      working-directory: unicon
+      run: make
+
+    - name: Install
+      working-directory: unicon
+      run: sudo make install
+
+    - name: Test ULSP over stdio
+      run: ULSP_TRANSPORT=stdio npm run test:ulsp
+
+    - name: Test ULSP over socket
+      run: ULSP_TRANSPORT=socket npm run test:ulsp
+
+    - name: Summary
+      if: always()
+      working-directory: unicon
+      run: |
+        if [ -f unicon-config.log ]; then
+          cat unicon-config.log
+        else
+          echo "unicon-config.log: (not present)"
+        fi
+        if [ -f unicon-features.log ]; then
+          cat unicon-features.log
+        else
+          echo "unicon-features.log: (not present)"
+        fi
+
+  packages:
+    name: Extension on Ubuntu (Unicon from packages)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 20
+
+    - name: Package the extension
+      run: |
+        npm install
+        npm install --global vsce
+        vsce package
+
+    - name: Install Unicon from the development repository
+      run: |
+        . /etc/os-release
+        printf 'Types: deb\nURIs: https://uniconproject.github.io/unicon/pkgs/deb\nSuites: %s\nComponents: dev\nTrusted: yes\n' "$VERSION_CODENAME" | sudo tee /etc/apt/sources.list.d/unicon-dev.sources
+        sudo apt-get update -q -y
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y unicon
+        dpkg -l unicon unicon-ulsp
+
+    - name: Test ULSP over stdio
+      run: ULSP_TRANSPORT=stdio npm run test:ulsp
+
+    - name: Test ULSP over socket
+      run: ULSP_TRANSPORT=socket npm run test:ulsp
