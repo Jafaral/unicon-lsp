@@ -1,8 +1,9 @@
 name: CI
 
 # Two Ubuntu runners. Each packages the extension, installs Unicon, then
-# opens the ULSP session the extension opens, once over --stdio and once
-# over --socket (tests/ulsp-session.mjs).
+# opens the ULSP session the extension opens (tests/ulsp-session.mjs).
+# The socket session always runs. The stdio session runs when ulsp -h
+# lists --stdio, and is skipped on builds that do not have that flag.
 # One builds Unicon from source, using the Ubuntu dependency and configure
 # steps from Unicon's own build workflow and skipping its tests. The other
 # installs the development packages from
@@ -69,11 +70,8 @@ jobs:
       working-directory: unicon
       run: sudo make install
 
-    - name: Test ULSP over stdio
-      run: ULSP_TRANSPORT=stdio npm run test:ulsp
-
-    - name: Test ULSP over socket
-      run: ULSP_TRANSPORT=socket npm run test:ulsp
+    - name: Test the ULSP session
+      run: npm run test:ulsp
 
     - name: Summary
       if: always()
@@ -116,8 +114,5 @@ jobs:
         sudo DEBIAN_FRONTEND=noninteractive apt-get install -y unicon
         dpkg -l unicon unicon-ulsp
 
-    - name: Test ULSP over stdio
-      run: ULSP_TRANSPORT=stdio npm run test:ulsp
-
-    - name: Test ULSP over socket
-      run: ULSP_TRANSPORT=socket npm run test:ulsp
+    - name: Test the ULSP session
+      run: npm run test:ulsp

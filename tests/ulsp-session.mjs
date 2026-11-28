@@ -3,9 +3,10 @@
 // the command line in src/extension.ts can initialize, sync a document,
 // answer hover, and shut down.
 //
-// Every run opens the session twice: once with --stdio (the extension's
-// default; the language client adds that flag) and once with
-// -s --socket 7979 (the socket setting, where this script connects).
+// The socket session always runs: ulsp -s --socket 7979, and this script
+// connects, which is what the socket setting does. The stdio session runs
+// only when `ulsp -h` lists --stdio (the extension's default; the language
+// client adds that flag). A build from before that flag is skipped.
 // ULSP names the binary. ULSP_TRANSPORT=stdio|socket runs only one of them.
 
 import { spawn } from "node:child_process";
@@ -58,6 +59,24 @@ function encode(message) {
 
 function isTrue(value) {
     return value === true || value === "__true__";
+}
+
+function ulspHelp() {
+    return new Promise((resolve, reject) => {
+        const child = spawn(ulsp, ["-h"], { stdio: ["ignore", "pipe", "pipe"] });
+        let text = "";
+        child.stdout.on("data", (chunk) => { text += chunk; });
+        child.stderr.on("data", (chunk) => { text += chunk; });
+        child.on("error", reject);
+        const timer = setTimeout(() => {
+            child.kill();
+            reject(new Error("ulsp -h did not exit"));
+        }, 15000);
+        child.on("close", () => {
+            clearTimeout(timer);
+            resolve(text);
+        });
+    });
 }
 
 function waitFor(frames, id, timeoutMs) {
@@ -195,10 +214,17 @@ async function main() {
     if (forced && forced !== "stdio" && forced !== "socket") {
         throw new Error("ULSP_TRANSPORT must be stdio or socket");
     }
-    const transports = forced ? [forced === "stdio"] : [true, false];
-    for (const useStdio of transports) {
-        await runSession(useStdio);
+    let runStdio = !forced || forced === "stdio";
+    const runSocket = !forced || forced === "socket";
+    if (runStdio) {
+        const help = await ulspHelp();
+        if (!help.includes("--stdio")) {
+            console.log("skipping --stdio; ulsp help does not list it");
+            runStdio = false;
+        }
     }
+    if (runStdio) await runSession(true);
+    if (runSocket) await runSession(false);
 }
 
 main().catch((error) => {
