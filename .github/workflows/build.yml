@@ -35,7 +35,7 @@ jobs:
 
     - uses: actions/setup-node@v4
       with:
-        node-version: 20
+        node-version: 26
 
     - name: Package the extension
       run: |
@@ -98,7 +98,7 @@ jobs:
 
     - uses: actions/setup-node@v4
       with:
-        node-version: 20
+        node-version: 26
 
     - name: Package the extension
       run: |
