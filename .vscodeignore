@@ -1,6 +1,9 @@
 .vscode/**
 **/*.ts
 **/*.map
+unicon-lsp-extension.bin
+.github/**
+tests/**
 .gitignore
 **/tsconfig.json
 **/tsconfig.base.json
