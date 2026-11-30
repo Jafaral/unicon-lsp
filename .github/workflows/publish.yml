@@ -1,0 +1,61 @@
+name: Publish
+
+# Pushing a tag v<version> publishes that version to the VS Code
+# Marketplace and to Open VSX. The tag must match the version in
+# package.json, so bump that first, then tag the bump commit:
+#
+#   git tag v0.10.2 && git push origin v0.10.2
+#
+# Needs two repository secrets: VSCE_PAT (an Azure DevOps token with
+# Marketplace > Manage) and OVSX_PAT (an open-vsx.org access token).
+# A rerun skips a marketplace that already has the version.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish to VS Code Marketplace and Open VSX
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 26
+
+    - name: Check the tag matches package.json
+      run: |
+        version=$(node -p "require('./package.json').version")
+        if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+          echo "::error::tag $GITHUB_REF_NAME does not match package.json version $version"
+          exit 1
+        fi
+
+    - name: Install the publishers
+      run: npm install --global @vscode/vsce ovsx
+
+    - name: Package and publish
+      env:
+        VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        OVSX: ovsx
+      run: make publish PUBLISH_FLAGS=--skip-duplicate
+
+    - name: Keep the vsix
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: vsix
+        path: '*.vsix'
+        if-no-files-found: ignore
