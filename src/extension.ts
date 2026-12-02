@@ -147,8 +147,7 @@ export function activate(context: ExtensionContext) {
             lsifBackend = new LSIFBackend(lsifChannel);
             lsifBackend.logger(`[Load LSIF Command] Attempting to load LSIF file: ${filePath}`);
             try {
-                filePath = correctUniconRoot(filePath)
-                lsifBackend.load(filePath);
+                lsifBackend.load(filePath, uniconRootUri());
                 lsifChannel.appendLine('[Load LSIF Command] LSIF File successfully loaded.');
             } catch (error) {
                 const errorMessage = (error instanceof Error) ? error.message : String(error);
@@ -189,8 +188,7 @@ function startLSIF(context: ExtensionContext) {
     if (lsifFilePath) {
         //  Ensure the "projectRoot" matches the LSIF file path
         try {
-            const updatedFilePath = correctUniconRoot(lsifFilePath);
-            lsifBackend.load(updatedFilePath);
+            lsifBackend.load(lsifFilePath, uniconRootUri());
             lsifChannel.appendLine("[Activation] LSIF file loaded successfully.");
         } catch (error) {
             lsifChannel.appendLine(`[Activation] Failed to process LSIF file: ${error.message}`);
@@ -200,8 +198,7 @@ function startLSIF(context: ExtensionContext) {
         try {
             lsifFilePath = path.join(context.extensionPath, "data", "unicon.lsif");
             try {
-                const updatedFilePath = correctUniconRoot(lsifFilePath);
-                lsifBackend.load(updatedFilePath);
+                lsifBackend.load(lsifFilePath, uniconRootUri());
                 lsifChannel.appendLine("[Activation] LSIF file loaded successfully.");
             } catch (error) {
                 lsifChannel.appendLine(`[Activation] Failed to process LSIF file: ${error.message}`);
@@ -294,41 +291,19 @@ function findLSIFFile(folderPath: string): string | null {
     return null;
 }
 
-// Function to ensure that the metaData vertex projectRoot field matches with the
-// current workspace's unicon root folder, change it if not
-function correctUniconRoot(lsifFilePath: string): string {
-    const fileContent = fs.readFileSync(lsifFilePath, 'utf8');
-
+// The file URI of the first workspace folder, ending in "/". An LSIF file's
+// projectRoot is mapped to it when the file is loaded, so the shipped
+// database answers for the Unicon tree open in the workspace. The file
+// itself is never changed.
+function uniconRootUri(): string | undefined {
     const workspaceFolders = workspace.workspaceFolders;
-    let uniconRoot: string | null = null;
-
-    if (workspaceFolders && workspaceFolders.length > 0) {
-        uniconRoot = workspaceFolders[0].uri.fsPath;
-    }
-
-    if (!uniconRoot) {
+    if (!workspaceFolders || workspaceFolders.length === 0) {
         lsifBackend.logger("[Activation] No workspace detected. Unable to determine the Unicon root directory.");
-        return lsifFilePath;
+        return undefined;
     }
-
-    const formattedRoot = uniconRoot.replace(/\\/g, '/');
+    const formattedRoot = workspaceFolders[0].uri.fsPath.replace(/\\/g, '/').replace(/\/$/, '');
     const platformRoot = process.platform === 'win32' ? '/' : '';
-    const correctRoot = `file://${platformRoot}${formattedRoot}/`;
-    const rootRegex = /file:\/\/\/?.*\/unicon\//;
-    const firstMatch = fileContent.match(rootRegex);
-
-    if (firstMatch) {
-        const currentRoot = firstMatch[0];
-        if (currentRoot !== correctRoot) {
-            const updatedContent = fileContent.replace(new RegExp(currentRoot, 'g'), correctRoot);
-            const sanitizedContent = updatedContent.replace(new RegExp(`${correctRoot}(.+?)\\1`, 'g'), `${correctRoot}$1`);
-            fs.writeFileSync(lsifFilePath, sanitizedContent, 'utf8');
-            lsifBackend.logger(`[Activation] Updated Unicon root directory in LSIF file to the correct root: ${correctRoot}`);
-        }
-    } else {
-        lsifBackend.logger(`[Activation] No references to "unicon/" found in the LSIF file. No changes made.`);
-    }
-    return lsifFilePath;
+    return `file://${platformRoot}${formattedRoot}/`;
 }
 
 // Start the Unicon language server. It talks over stdio by default; the
