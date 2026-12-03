@@ -4,6 +4,7 @@
 unicon-lsp-extension.bin
 .github/**
 tests/**
+scripts/**
 Makefile
 .gitignore
 **/tsconfig.json

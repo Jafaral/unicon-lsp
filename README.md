@@ -28,6 +28,14 @@ Syntax highlighting comes from Margret Riegert's Unicon Syntax extension
 (github.com/Jafaral/unicon-vscode-syntax), which this extension replaces;
 uninstall Unicon Syntax once this one is installed.
 
+## LSIF database
+
+The extension ships an LSIF database of Unicon's own libraries in
+`data/unicon.lsif`, and uses it when the workspace is a Unicon source tree.
+To regenerate it with the `ulsp` of a built Unicon source tree:
+
+    make lsif UNICON=/path/to/unicon
+
 ## LSP Requirement
 
 - download and build the latest source of Unicon

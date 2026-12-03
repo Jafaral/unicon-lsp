@@ -33,18 +33,22 @@ export class LSIFBackend {
     }
 
     // Reads in and loads the given file for LSIF JSON information and splits it up according
-    // to connected document and by vertices and edges
-    load(filePath: string): void {
+    // to connected document and by vertices and edges. When root is given, the file's
+    // metaData projectRoot is replaced by root wherever it appears, in memory only.
+    load(filePath: string, root?: string): void {
         this.logger(`[Database] Loading LSIF file into backend from: ${filePath}`);
 
-        const fileContent = fs.readFileSync(filePath, 'utf-8');
+        let fileContent = fs.readFileSync(filePath, 'utf-8');
+        if (root) {
+            fileContent = this.mapProjectRoot(fileContent, root);
+        }
         const lines = fileContent.split('\n').filter(line => line.trim() !== '');
 
         lines.forEach(line => {
             const obj = JSON.parse(line);
 
             if (obj.label === "document" && obj.type === "vertex") {
-                this.currentDocumentUri = obj.uri;
+                this.currentDocumentUri = this.decodeUri(obj.uri);
                 if (!this.database.documents.has(this.currentDocumentUri)) {
                     this.database.documents.set(this.currentDocumentUri, { vertices: [], edges: [] });
                     this.database.vertexIdToDocument.set(obj.id, this.currentDocumentUri);
@@ -95,6 +99,41 @@ export class LSIFBackend {
         this.database.documents.forEach((data, uri) => {
             this.logger(`[Database] Document: ${uri}, Vertices: ${data.vertices.length}, Edges: ${data.edges.length}`);
         });
+    }
+
+    // Returns content with the projectRoot of its metaData vertex replaced by root.
+    // Requests are looked up by their decoded URI, so documents are stored the same way.
+    private decodeUri(uri: string): string {
+        try {
+            return decodeURIComponent(uri);
+        } catch {
+            return uri;
+        }
+    }
+
+    private mapProjectRoot(content: string, root: string): string {
+        const firstLine = content.slice(0, content.indexOf('\n'));
+        let projectRoot: string | undefined;
+        try {
+            const metaData = JSON.parse(firstLine);
+            if (metaData.label === "metaData") {
+                projectRoot = metaData.projectRoot;
+            }
+        } catch {
+            projectRoot = undefined;
+        }
+        if (!projectRoot) {
+            this.logger(`[Database] No metaData projectRoot in the LSIF file. Using its URIs as they are.`);
+            return content;
+        }
+        if (!projectRoot.endsWith('/')) {
+            projectRoot += '/';
+        }
+        if (projectRoot === root) {
+            return content;
+        }
+        this.logger(`[Database] Mapping LSIF project root ${projectRoot} to ${root}`);
+        return content.split(projectRoot).join(root);
     }
 
     // Function to retrieve hover data for a given document and position
